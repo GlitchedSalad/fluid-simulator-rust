@@ -15,7 +15,9 @@ const MAX_FRAME_TIME: Duration = Duration::from_millis(250);
 
 fn main() {
     if io::stdin().is_terminal() {
-        println!("No input piped. Usage: ./fluid_sim < file.txt");
+        println!(
+            "No input piped.\nUsage:\n\tcargo run --release < scene.txt\n  or\tcat scene.txt | cargo run --release\n  or\t./fluid_sim < scene.txt"
+        );
         return;
     }
 

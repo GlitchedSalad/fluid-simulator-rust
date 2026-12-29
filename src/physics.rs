@@ -6,7 +6,7 @@ const REST_DENSITY: f32 = 1.0023291;
 const FLUID_STIFFNESS: f32 = 800.0;
 const MASS: f32 = 1.0;
 const VISCOSITY: f32 = 0.5;
-const H: f32 = 3.0;
+const INTERACTION_DISTANCE: f32 = 3.0;
 const WALL_DENSITY: f32 = 3.0;
 const WALL_FRICTION: f32 = 1.0;
 const GRAVITY: Vector2 = Vector2 { x: 0.0, y: 10.0 };
@@ -24,7 +24,7 @@ pub fn compute_walls(walls: &mut Vec<Particle>) {
         let mut sum = 0.0;
         for j in 0..len {
             let dist = (walls[i].pos - walls[j].pos).len();
-            sum += poly6(dist, H);
+            sum += poly6(dist, INTERACTION_DISTANCE);
         }
         walls[i].pressure = WALL_DENSITY / sum;
     }
@@ -67,11 +67,11 @@ fn calc_density_pressure(parts: &mut Vec<Particle>, walls: &mut Vec<Particle>) {
 
         for j in 0..len {
             let dist = (parts[i].pos - parts[j].pos).len();
-            sum += MASS * poly6(dist, H);
+            sum += MASS * poly6(dist, INTERACTION_DISTANCE);
         }
         for w in 0..walls.iter().len() {
             let dist = (parts[i].pos - walls[w].pos).len();
-            sum += walls[w].pressure * poly6(dist, H);
+            sum += walls[w].pressure * poly6(dist, INTERACTION_DISTANCE);
         }
         parts[i].dens = sum;
         parts[i].pressure = FLUID_STIFFNESS * (parts[i].dens - REST_DENSITY);
@@ -87,25 +87,29 @@ fn pressure_force(parts: &mut Vec<Particle>, walls: &mut Vec<Particle>) {
         for j in 0..len {
             let disp = parts[i].pos - parts[j].pos;
             let dist = disp.len();
-            if i == j || dist >= H || dist < 1e-6 {
+            if i == j || dist >= INTERACTION_DISTANCE || dist < 1e-6 {
                 continue;
             }
             let big_p = MASS * (parts[i].pressure + parts[j].pressure) / (2.0 * parts[j].dens)
-                * spiky_grad(dist, H);
+                * spiky_grad(dist, INTERACTION_DISTANCE);
             parts[i].force += big_p * disp / dist;
         }
         for w in 0..walls.iter().len() {
             let disp = parts[i].pos - walls[w].pos;
             let dist = disp.len();
-            if dist >= H || dist < 1e-6 {
+            if dist >= INTERACTION_DISTANCE || dist < 1e-6 {
                 continue;
             }
-            let j = parts[i].pressure.max(0.0) / parts[i].dens * spiky_grad(dist, H);
+            let j =
+                parts[i].pressure.max(0.0) / parts[i].dens * spiky_grad(dist, INTERACTION_DISTANCE);
             parts[i].force += walls[w].pressure * j * disp / dist;
             let vx = (parts[i].vel.x * disp.x) + (parts[i].vel.y * disp.y);
-            let nu = WALL_FRICTION * H * FLUID_STIFFNESS.sqrt() / (2.0 * parts[i].dens);
-            let big_pi = -nu * vx.min(0.0) / (dist * dist + 0.01 * H * H);
-            let strength = parts[i].dens * walls[w].pressure * big_pi * spiky_grad(dist, H);
+            let nu = WALL_FRICTION * INTERACTION_DISTANCE * FLUID_STIFFNESS.sqrt()
+                / (2.0 * parts[i].dens);
+            let big_pi = -nu * vx.min(0.0)
+                / (dist * dist + 0.01 * INTERACTION_DISTANCE * INTERACTION_DISTANCE);
+            let strength =
+                parts[i].dens * walls[w].pressure * big_pi * spiky_grad(dist, INTERACTION_DISTANCE);
             parts[i].force += strength * disp / dist;
         }
     }
@@ -116,10 +120,11 @@ fn viscosity_force(parts: &mut Vec<Particle>) {
     for i in 0..len {
         for j in 0..len {
             let dist = (parts[i].pos - parts[j].pos).len();
-            if i == j || dist >= H || dist < 1e-6 {
+            if i == j || dist >= INTERACTION_DISTANCE || dist < 1e-6 {
                 continue;
             }
-            let big_v = VISCOSITY * MASS / (parts[j].dens) * visc_laplacian(dist, H);
+            let big_v =
+                VISCOSITY * MASS / (parts[j].dens) * visc_laplacian(dist, INTERACTION_DISTANCE);
             let del_v = parts[j].vel - parts[i].vel;
             parts[i].force += big_v * del_v;
         }
