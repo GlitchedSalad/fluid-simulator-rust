@@ -2,14 +2,15 @@ use crate::Particle;
 use crate::Vector2;
 use std::f32::consts::PI;
 
-const REST_DENSITY: f32 = 1.0023291;
-const FLUID_STIFFNESS: f32 = 800.0;
-const MASS: f32 = 1.0;
-const VISCOSITY: f32 = 0.5;
-const INTERACTION_DISTANCE: f32 = 3.0;
-const WALL_DENSITY: f32 = 3.0;
-const WALL_FRICTION: f32 = 1.0;
-const GRAVITY: Vector2 = Vector2 { x: 0.0, y: 10.0 };
+const REST_DENSITY: f32 = 1.0023291; // 1.0023291
+const FLUID_STIFFNESS: f32 = 800.0; // 800.0
+const MASS: f32 = 1.0; // 1.0
+const VISCOSITY: f32 = 0.5; // 0.5
+const INTERACTION_DISTANCE: f32 = 3.0; // 3.0
+const WALL_DENSITY: f32 = 3.0; // 3.0
+const WALL_FRICTION: f32 = 1.0; // 1.0
+const GRAVITY: Vector2 = Vector2 { x: 0.0, y: 10.0 }; // x: 0.0, y: 10.0
+const MAX_PARTICLE_VELOCITY: f32 = 15.0;
 
 pub fn step(mut parts: &mut Vec<Particle>, mut walls: &mut Vec<Particle>, dt: f32) {
     calc_density_pressure(&mut parts, &mut walls);
@@ -137,7 +138,18 @@ fn update_particles(parts: &mut Vec<Particle>, dt: f32) {
     for i in 0..len {
         let acc = parts[i].force / parts[i].dens + GRAVITY;
         parts[i].vel += acc * dt;
-        let velocity = parts[i].vel;
+        let velocity = Vector2::new(
+            parts[i]
+                .vel
+                .x
+                .min(MAX_PARTICLE_VELOCITY)
+                .max(-MAX_PARTICLE_VELOCITY),
+            parts[i]
+                .vel
+                .y
+                .min(MAX_PARTICLE_VELOCITY)
+                .max(-MAX_PARTICLE_VELOCITY),
+        );
         parts[i].pos += velocity * dt;
     }
 }
